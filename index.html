@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Quà tặng em – Secret Letter + Pretty Heart (Auto Config)</title>
+<style>
+  :root { --bg:#05030d; --hot:#ff5ea8; --pink:#ff2e83; --text:#f4f5ff; --green-confirm:#4dff8a; }
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 600px at 70% 20%, rgba(255,46,131,.12) 0%, transparent 60%),
+      radial-gradient(900px 500px at 20% 80%, rgba(177,108,255,.08) 0%, transparent 60%),
+      var(--bg);
+    color:var(--text); overflow:hidden;
+    font-family:ui-sans-serif,system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  canvas{display:block}
+
+  /* HUD */
+  .hud{position:fixed; inset:0; pointer-events:none}
+  .topbar{position:absolute; left:16px; top:12px; display:flex; gap:10px; align-items:center; pointer-events:auto}
+  .title{font-weight:800; font-size:clamp(18px,2.6vw,28px); letter-spacing:.5px;
+    background:linear-gradient(90deg,#fff,var(--hot),#b16cff); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .panel{background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.2); backdrop-filter:blur(10px);
+    border-radius:14px; padding:8px 10px; display:flex; gap:8px; align-items:center}
+  .panel .hide{display:none}
+  .panel button{pointer-events:auto; cursor:pointer; padding:8px 12px; border-radius:10px; border:1px solid rgba(255,255,255,.25);
+    background:rgba(255,255,255,.06); color:#fff; transition:transform .2s, background-color .2s}
+  .panel button:hover{transform:scale(1.05); background:rgba(255,255,255,.1)}
+
+  /* FABs */
+  .fabs{position:absolute; right:16px; top:12px; display:flex; gap:10px; pointer-events:auto}
+  .fab{display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:999px; cursor:pointer; user-select:none;
+    background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.25); box-shadow:0 8px 24px rgba(0,0,0,.25); font-weight:600;
+    transition:transform .2s, background-color .2s}
+  .fab:hover{transform:scale(1.05); background-color:rgba(255,255,255,.15)}
+  .fab .dot{width:8px; height:8px; border-radius:50%; background:var(--hot); box-shadow:0 0 10px var(--hot)}
+
+  /* Audio & Credit */
+  .audiobox{position:absolute; right:12px; bottom:12px; pointer-events:auto; background:rgba(0,0,0,.35);
+    border:1px solid rgba(255,255,255,.18); border-radius:12px; padding:6px}
+  .credit{position:absolute; left:16px; bottom:10px; opacity:.75; font-size:12px}
+
+  /* Secret Letter */
+  .letter{
+    position:fixed; z-index:3; max-width:min(86vw,480px);
+    transform:translate(-50%,-110%) scale(.98);
+    opacity:0; visibility:hidden; transition:opacity .2s, transform .2s, visibility 0s .2s;
+    background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.28); border-radius:16px; backdrop-filter:blur(14px);
+    box-shadow:0 20px 60px rgba(0, 0, 0, .45), inset 0 0 40px rgba(177,108,255,.16); pointer-events:auto
+  }
+  .letter.show{opacity:1; visibility:visible; transform:translate(-50%,-110%) scale(1)}
+  .letter .hd{display:flex; align-items:center; justify-content:space-between; padding:10px 12px 0 14px}
+  .letter .hd .ttl{font-weight:700}
+  .letter .hd button{background:transparent; border:none; color:#fff; font-size:20px; cursor:pointer; opacity:.85}
+  .letter .bd{
+    padding:10px 14px 14px; font-size:15px; line-height:1.6;
+    max-height:min(58vh,420px); overflow:auto; padding-right:6px;
+  }
+  .letter .bd [contenteditable]{outline:none}
+  .letter .ft{display:flex; justify-content:flex-end; gap:8px; padding:0 12px 12px}
+  .letter::after{content:""; position:absolute; left:50%; bottom:-10px; transform:translateX(-50%); width:16px; height:16px;
+    background:inherit; border:inherit; border-left:none; border-top:none; backdrop-filter:inherit; rotate:45deg}
+  .btn{padding:8px 10px; border-radius:10px; border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.08); color:#fff;
+    cursor:pointer; transition:transform .2s, background-color .2s, color .2s}
+  .btn:hover{transform:scale(1.05); background-color:rgba(255,255,255,.15)}
+  .btn.saved{background-color:var(--green-confirm); color:#000}
+  /* scrollbar đẹp */
+  .letter .bd::-webkit-scrollbar{width:8px}
+  .letter .bd::-webkit-scrollbar-thumb{background:rgba(255,255,255,.25); border-radius:6px}
+
+  /* Hearts overlay (CSS) */
+  #heart-layer{pointer-events:none; position:fixed; inset:0; z-index:2}
+  .heart{position:absolute; width:14px; height:14px; transform:rotate(45deg);
+    background:radial-gradient(circle at 30% 30%,#fff,#ff9cc6 35%,var(--hot) 60%,var(--pink) 100%);
+    box-shadow:0 0 10px rgba(255,94,168,.6); opacity:.9; animation:floatUp 6s ease-in infinite}
+  .heart:before,.heart:after{content:""; position:absolute; width:14px; height:14px; border-radius:50%; background:inherit; left:-7px}
+  .heart:after{left:auto; top:-7px; right:0}
+  @keyframes floatUp{0%{transform:translateY(0) rotate(45deg);opacity:.2}15%{opacity:1}100%{transform:translateY(-130vh) rotate(45deg);opacity:0}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<div class="hud">
+  <div class="topbar">
+    <div class="title">Quà tặng Ngô Thạch Thảo</div>
+    <div class="panel">
+      <span class="hide">
+        <label>🖼️ Ảnh</label><input id="photoInput" type="file" accept="image/*" multiple>
+        <label>🎵 MP3</label><input id="musicInput" type="file" accept="audio/mpeg,audio/mp3">
+      </span>
+      <button id="btnPlay">▶ Play</button>
+    </div>
+  </div>
+  <div class="fabs">
+    <div id="giftFab" class="fab" title="Bật/Tắt hiệu ứng bay ảnh">🎁 Hiệu ứng bay</div>
+    <div id="mailFab" class="fab" title="Thư mật">✉️ Thư mật <span class="dot"></span></div>
+  </div>
+  <div class="audiobox"><audio id="bgm" loop controls></audio></div>
+  <div class="credit">Double-click/Double-tap: phát nhạc + hiệu ứng camera • Esc/Click ra nền: ẩn thư • Nhấn M: mở/đóng thư</div>
+</div>
+
+<div id="secretLetter" class="letter" style="left:50%; top:50%">
+  <div class="hd">
+    <div class="ttl">💌 Thư mật</div>
+    <button id="btnCloseLetter" aria-label="Đóng">×</button>
+  </div>
+  <div class="bd"><div id="letterContent" contenteditable="true">...</div></div>
+  <div class="ft"><button id="btnSaveLetter" class="btn">Lưu</button><button id="btnClearLetter" class="btn">Xoá</button></div>
+</div>
+
+<div id="heart-layer"></div>
+
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* -------------------- DOM & FLAGS -------------------- */
+const DOM = {
+  app: document.getElementById('app'), bgm: document.getElementById('bgm'),
+  photoInput: document.getElementById('photoInput'), musicInput: document.getElementById('musicInput'),
+  btnPlay: document.getElementById('btnPlay'), giftFab: document.getElementById('giftFab'),
+  mailFab: document.getElementById('mailFab'), letterEl: document.getElementById('secretLetter'),
+  letterContent: document.getElementById('letterContent'), btnCloseLetter: document.getElementById('btnCloseLetter'),
+  btnSaveLetter: document.getElementById('btnSaveLetter'), btnClearLetter: document.getElementById('btnClearLetter'),
+  heartLayer: document.getElementById('heart-layer'),
+};
+let suppressCloseOnce = false;
+
+/* -------------------- CONFIG -------------------- */
+const isMobile = (navigator.maxTouchPoints || 0) > 0 || innerWidth < 768;
+const DPR = Math.min(window.devicePixelRatio * 1.25, 2.2);
+
+/* THIN MODE (mỏng như ảnh 1) */
+const THIN_MODE = true;
+const RING_Y_PHOTO = THIN_MODE ? 0.08 : 0.55;
+const RING_Y_DUST  = THIN_MODE ? 0.12 : 1.20;
+const DUST_SIZE    = THIN_MODE ? 0.38 : 0.55;
+const BLOOM_S      = THIN_MODE ? 0.26 : 0.42;
+const BLOOM_T      = THIN_MODE ? 0.85 : 0.75;
+const BLOOM_R      = 0.5;
+
+/* Particles & speeds */
+const STAR_COUNT = isMobile ? 3000 : 6000;
+const DUST_COUNT = isMobile ? 15000 : 30000;
+const PLANET_PTS = isMobile ? 4500 : 10000;
+/* Ít nhân bản ảnh hơn */
+let PHOTO_COUNT = isMobile ? 480 : 1080;
+const MAX_PHOTOS = 32;
+
+const BASE_SIZES = { photo:(isMobile?1.4:2.0), star:1.0, dust:.55, planet:.65 };
+const WORLD_ROTATION_SPEED = 0.00022;
+const RING_ROTATION_SPEED  = 0.0016;
+const HEART_BEAT_SPEED  = 2.0;
+const HEART_FLOAT_SPEED = 0.5;
+const HEART_FLOAT_AMP   = 0.1;
+
+/* -------------------- RENDERER / SCENE -------------------- */
+const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true, powerPreference:'high-performance' });
+renderer.setPixelRatio(DPR); renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.98;
+DOM.app.appendChild(renderer.domElement);
+
+const MAX_ANISO = Math.max(1, renderer.capabilities.getMaxAnisotropy());
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envMap = pmrem.fromScene(new RoomEnvironment(), 0.1).texture;
+
+const scene = new THREE.Scene(); scene.environment = envMap;
+const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, .1, 1200);
+camera.position.set(0, 12, 48);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = .05; controls.minDistance = 18; controls.maxDistance = 140;
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const fxaaPass = new ShaderPass(FXAAShader);
+fxaaPass.material.uniforms.resolution.value.set(1/(innerWidth*DPR), 1/(innerHeight*DPR));
+composer.addPass(fxaaPass);
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), BLOOM_S, BLOOM_R, BLOOM_T);
+composer.addPass(bloomPass);
+
+/* -------------------- WORLD -------------------- */
+scene.add(new THREE.AmbientLight(0xffffff, .5));
+const pointLight = new THREE.PointLight(0xffffff, 4.0, 300); pointLight.position.set(0,20,25); scene.add(pointLight);
+
+const world = new THREE.Group(); scene.add(world);
+const ringGroup = new THREE.Group(); world.add(ringGroup);
+
+let starMat, dustMat, planetMat;
+const photoGroups = []; const photoMats = []; let masterRingPositions = null;
+
+const rand = (a,b)=> a + Math.random()*(b-a);
+
+function createDotTexture(size=128){
+  const c=document.createElement('canvas'); c.width=c.height=size; const ctx=c.getContext('2d');
+  const g = ctx.createRadialGradient(size/2,size/2,0,size/2,size/2,size/2);
+  g.addColorStop(0,'#fff'); g.addColorStop(.6,'rgba(255,255,255,.22)'); g.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=g; ctx.fillRect(0,0,size,size);
+  const tex=new THREE.CanvasTexture(c); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=MAX_ANISO;
+  tex.minFilter=THREE.LinearMipmapLinearFilter; tex.magFilter=THREE.LinearFilter; tex.generateMipmaps=true; return tex;
+}
+const DOT_TEXTURE = createDotTexture();
+
+/* Stars */
+{
+  const geo=new THREE.BufferGeometry();
+  const pos=new Float32Array(STAR_COUNT*3);
+  for(let i=0;i<STAR_COUNT;i++){
+    const r=rand(70,260), phi=Math.acos(rand(-1,1)), th=rand(0,Math.PI*2);
+    pos[i*3]=r*Math.sin(phi)*Math.cos(th); pos[i*3+1]=r*Math.cos(phi); pos[i*3+2]=r*Math.sin(phi)*Math.sin(th);
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  starMat=new THREE.PointsMaterial({ map:DOT_TEXTURE, color:0xbfe4ff, size:BASE_SIZES.star, opacity:.85, sizeAttenuation:true, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending });
+  world.add(new THREE.Points(geo, starMat));
+}
+/* Planet (points shell) */
+{
+  const geo=new THREE.BufferGeometry(), pos=new Float32Array(PLANET_PTS*3), R=8.2;
+  for(let i=0;i<PLANET_PTS;i++){
+    const phi=Math.acos(rand(-1,1)), th=rand(0,Math.PI*2), rr=R+rand(-0.6,0.6);
+    pos[i*3]=rr*Math.sin(phi)*Math.cos(th); pos[i*3+1]=rr*Math.cos(phi); pos[i*3+2]=rr*Math.sin(phi)*Math.sin(th);
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  planetMat=new THREE.PointsMaterial({ map:DOT_TEXTURE, color:0xff2e83, size:BASE_SIZES.planet, opacity:.62, sizeAttenuation:true, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending });
+  const sphere=new THREE.Points(geo, planetMat); sphere.position.y=-1.2; ringGroup.add(sphere);
+}
+/* Dust ring (THIN) */
+{
+  const geo=new THREE.BufferGeometry(), pos=new Float32Array(DUST_COUNT*3), inner=6.5, outer=22.5;
+  for(let i=0;i<DUST_COUNT;i++){
+    const r=Math.sqrt(Math.random())*(outer-inner)+inner, a=Math.random()*Math.PI*2;
+    pos[i*3]=Math.cos(a)*r; pos[i*3+1]=rand(-RING_Y_DUST,RING_Y_DUST); pos[i*3+2]=Math.sin(a)*r;
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  dustMat=new THREE.PointsMaterial({
+    map:DOT_TEXTURE, color:0xff5ea8, size:DUST_SIZE, opacity:.55,
+    sizeAttenuation:true, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending
+  });
+  ringGroup.add(new THREE.Points(geo, dustMat));
+}
+
+/* -------------------- HEART (Extrude – đỏ rượu) -------------------- */
+function buildHeart(){
+  const pts=[];
+  for(let i=0;i<=360;i++){
+    const t=(i/360)*Math.PI*2;
+    const x=16*Math.pow(Math.sin(t),3);
+    const y=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
+    pts.push(new THREE.Vector2(x,y));
+  }
+  const shape=new THREE.Shape(pts);
+
+  const geom=new THREE.ExtrudeGeometry(shape,{
+    depth:3.2, bevelEnabled:true, bevelThickness:1.2, bevelSize:1.0,
+    bevelSegments:20, curveSegments:220, steps:1
+  });
+  geom.center(); geom.computeBoundingBox();
+  const rawH=geom.boundingBox.max.y-geom.boundingBox.min.y;
+  const targetH=10.5; const k=targetH/rawH;
+  geom.scale(k,k,k); geom.computeVertexNormals(); geom.computeBoundingBox();
+  const scaledH=geom.boundingBox.max.y-geom.boundingBox.min.y;
+
+  const mat=new THREE.MeshPhysicalMaterial({
+    color:new THREE.Color('#800020'),
+    roughness:.22, metalness:.08,
+    clearcoat:1.0, clearcoatRoughness:.06,
+    sheen:.5, sheenColor:new THREE.Color('#ff9fb7'),
+    envMapIntensity:1.8,
+  });
+
+  const heartMesh=new THREE.Mesh(geom,mat); heartMesh.castShadow=true;
+  const heart=new THREE.Group(); heart.add(heartMesh);
+
+  const glowMat=new THREE.MeshBasicMaterial({ color:0xff3355, transparent:true, opacity:.25, blending:THREE.AdditiveBlending, depthWrite:false });
+  const glow=new THREE.Mesh(geom.clone(),glowMat);
+
+  const baseY=12.0; heart.position.set(0,baseY,0);
+  heart.userData.baseY=baseY; heart.userData.halfHeight=scaledH/2;
+
+  const makeMailSprite=()=>{
+    const c=document.createElement('canvas'); c.width=c.height=256;
+    const ctx=c.getContext('2d'); ctx.font='160px "Segoe UI Emoji", system-ui, sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.shadowColor='rgba(255,94,168,.8)'; ctx.shadowBlur=22; ctx.fillText('✉️',128,140);
+    const tex=new THREE.CanvasTexture(c); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=MAX_ANISO;
+    const sprite=new THREE.Sprite(new THREE.SpriteMaterial({ map:tex, transparent:true, depthWrite:false }));
+    sprite.scale.set(2.5,2.5,1); sprite.position.set(0, baseY + heart.userData.halfHeight + 1.2, 0);
+    return sprite;
+  };
+  const mailSprite=makeMailSprite();
+  return { heart, glow, mailSprite };
+}
+const { heart, glow, mailSprite } = buildHeart();
+world.add(heart, glow, mailSprite);
+
+/* -------------------- Photos & UI -------------------- */
+function generateRingPositions(count){
+  const inner=9.5, outer=20.5, arr=[];
+  for(let i=0;i<count;i++){
+    const r=inner+Math.random()*(outer-inner);
+    const a=(i/count)*Math.PI*2 + Math.random()*0.05;
+    arr.push(Math.cos(a)*r, rand(-RING_Y_PHOTO,RING_Y_PHOTO), Math.sin(a)*r);
+  }
+  return new Float32Array(arr);
+}
+function disposeObject(o){ o?.material?.dispose?.(); o?.geometry?.dispose?.(); }
+function clearPhotos(){ for(const g of photoGroups){ ringGroup.remove(g); disposeObject(g);} photoGroups.length=0; photoMats.length=0; }
+function createPhotoTexture(img){
+  const S=512, R=S*0.08, c=document.createElement('canvas'); c.width=c.height=S;
+  const ctx=c.getContext('2d'); ctx.save(); ctx.beginPath();
+  ctx.moveTo(R,0); ctx.arcTo(S,0,S,S,R); ctx.arcTo(S,S,0,S,R); ctx.arcTo(0,S,0,0,R); ctx.arcTo(0,0,S,0,R);
+  ctx.closePath(); ctx.clip();
+  const ar=img.width/img.height; let dw=S, dh=S; if(ar>1){ dh=S/ar; } else { dw=S*ar; }
+  ctx.drawImage(img,(S-dw)/2,(S-dh)/2,dw,dh); ctx.restore();
+  ctx.strokeStyle='rgba(255,255,255,.9)'; ctx.lineWidth=6; ctx.stroke();
+  ctx.globalCompositeOperation='destination-over'; ctx.fillStyle='rgba(0,0,0,.16)'; ctx.fillRect(0,0,S,S);
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=MAX_ANISO;
+  t.minFilter=THREE.LinearMipmapLinearFilter; t.magFilter=THREE.LinearFilter; t.generateMipmaps=true; return t;
+}
+
+/* ---------- NẠP TỪ config.json ---------- */
+function loadImageURL(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = url;
+  });
+}
+async function createPhotoTextureFromURL(url) {
+  const img = await loadImageURL(url);
+  return createPhotoTexture(img);
+}
+async function loadFromConfig() {
+  try {
+    const res = await fetch('config.json', { cache: 'no-store' });
+    if (!res.ok) throw new Error('config not found');
+    const cfg = await res.json();
+
+    if (cfg.title) document.title = cfg.title;
+    if (cfg.secretHTML) DOM.letterContent.innerHTML = cfg.secretHTML;
+    if (cfg.bgm) DOM.bgm.src = cfg.bgm;
+
+    if (Number.isFinite(cfg.photoCount) || Number.isFinite(cfg.photoDensity)) {
+      if (Number.isFinite(cfg.photoDensity)) {
+        const density = Math.max(0.1, Math.min(1.5, cfg.photoDensity));
+        const base = isMobile ? 800 : 1800;
+        PHOTO_COUNT = Math.max(60, Math.round(base * density));
+      } else {
+        PHOTO_COUNT = Math.max(60, Math.round(cfg.photoCount));
+      }
+      masterRingPositions = null;
+    }
+
+    if (Array.isArray(cfg.photos) && cfg.photos.length) {
+      const textures = (await Promise.all(
+        cfg.photos.map((u) => createPhotoTextureFromURL(u).catch(() => null))
+      )).filter(Boolean);
+      if (textures.length) buildPhotoParticles(textures);
+      return;
+    }
+  } catch (e) {
+    console.warn('Không thể nạp config.json:', e);
+  }
+  // Fallback placeholder
+  const c=document.createElement('canvas'); c.width=c.height=512; const g=c.getContext('2d');
+  const gr=g.createLinearGradient(0,0,0,512); gr.addColorStop(0,'#ff9cc6'); gr.addColorStop(1,'#ffd1e6');
+  g.fillStyle=gr; g.fillRect(0,0,512,512); g.fillStyle='#b10654'; g.font='bold 46px system-ui';
+  g.textAlign='center'; g.textBaseline='middle'; g.fillText('Upload Ảnh 💖',256,256);
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=MAX_ANISO;
+  t.minFilter=THREE.LinearMipmapLinearFilter; t.magFilter=THREE.LinearFilter; t.generateMipmaps=true;
+  buildPhotoParticles([t]);
+}
+async function buildPhotoParticles(textures){
+  clearPhotos(); const n=Math.max(1, Math.min(MAX_PHOTOS, textures.length));
+  if(!masterRingPositions) masterRingPositions=generateRingPositions(PHOTO_COUNT);
+  for(let i=0;i<n;i++){
+    const bucket=[]; for(let k=0;k<PHOTO_COUNT;k++){ if(k%n===i){ bucket.push(masterRingPositions[k*3], masterRingPositions[k*3+1], masterRingPositions[k*3+2]); } }
+    const basePositions=new Float32Array(bucket), geo=new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(bucket),3));
+    const mat=new THREE.PointsMaterial({ map:textures[i], size:BASE_SIZES.photo, sizeAttenuation:true, transparent:true, alphaTest:.05, depthWrite:false, opacity:.98 });
+    const points=new THREE.Points(geo,mat); points.userData={ basePositions, phase:Math.random()*Math.PI*2 };
+    ringGroup.add(points); photoGroups.push(points); photoMats.push(mat);
+  }
+}
+await loadFromConfig();
+
+/* Secret letter helpers */
+(function initLetter(){
+  const q=new URLSearchParams(location.search);
+  const secret=q.get('secret') || localStorage.getItem('lg_secret');
+  if(!DOM.letterContent.innerHTML.trim() && secret) DOM.letterContent.innerHTML=secret;
+})();
+function setLetterPosition(){
+  if(!DOM.letterEl.classList.contains('show')) return;
+
+  heart.updateMatrixWorld();
+  const box=new THREE.Box3().setFromObject(heart);
+  const topWorld=new THREE.Vector3(0, box.max.y, 0).applyMatrix4(heart.matrixWorld);
+  const ndc=topWorld.project(camera);
+
+  let x=(ndc.x * 0.5 + 0.5) * innerWidth;
+  let y=(-ndc.y * 0.5 + 0.5) * innerHeight - 12;
+
+  const rect = DOM.letterEl.getBoundingClientRect();
+  const halfW = rect.width / 2;
+  const halfH = rect.height / 2;
+  const margin = 16;
+
+  x = Math.min(Math.max(margin + halfW, x), innerWidth  - margin - halfW);
+  y = Math.min(Math.max(margin + halfH, y), innerHeight - margin - halfH);
+
+  DOM.letterEl.style.left = x + 'px';
+  DOM.letterEl.style.top  = y + 'px';
+}
+
+/* ---------- Camera FX & Zoom Animator ---------- */
+const camFX={active:false, t:0, duration:2.2};
+function enableCamFX(){ camFX.active=true; camFX.t=0; }
+function startMusic(){ DOM.bgm.play?.().catch(()=>{}); }
+
+const camZoom = { active:false, t:0, d:1, start:0, end:0, dir:new THREE.Vector3() };
+function easeInOutCubic(x){ return x<0.5 ? 4*x*x*x : 1 - Math.pow(-2*x+2,3)/2; }
+function startCamZoom(targetDist, duration=1.2){
+  camZoom.active = true;
+  camZoom.t = 0;
+  camZoom.d = Math.max(0.1, duration);
+  camZoom.start = camera.position.clone().sub(controls.target).length();
+  camZoom.end   = targetDist;
+  camZoom.dir.copy( camera.position.clone().sub(controls.target).normalize() );
+}
+
+/* Toggle letter + auto zoom (MỞ = zoom XA, ĐÓNG = zoom vừa) */
+function toggleLetter(force){
+  const willShow = force !== undefined ? force : !DOM.letterEl.classList.contains('show');
+  DOM.letterEl.classList.toggle('show', willShow);
+  if (willShow){
+    startCamZoom(110, 1.2); // mở thư ⇒ zoom XA
+    setLetterPosition();
+  } else {
+    startCamZoom(48, 0.9);  // đóng thư ⇒ về trung bình
+  }
+}
+DOM.mailFab.addEventListener('click', ()=>{ suppressCloseOnce=true; toggleLetter(); });
+DOM.btnCloseLetter.addEventListener('click', ()=>toggleLetter(false));
+
+/* Lưu/Xoá thư */
+DOM.btnSaveLetter.addEventListener('click', ()=>{
+  localStorage.setItem('lg_secret', DOM.letterContent.innerHTML.trim());
+  DOM.btnSaveLetter.textContent='Đã lưu ✔'; DOM.btnSaveLetter.classList.add('saved');
+  setTimeout(()=>{ DOM.btnSaveLetter.textContent='Lưu'; DOM.btnSaveLetter.classList.remove('saved'); }, 2000);
+});
+DOM.btnClearLetter.addEventListener('click', ()=>{ localStorage.removeItem('lg_secret'); DOM.letterContent.innerHTML='...'; });
+window.addEventListener('keydown', e=>{ if(e.key==='Escape') toggleLetter(false); });
+window.addEventListener('keydown', e=>{ if(e.key.toLowerCase()==='m'){ suppressCloseOnce=true; toggleLetter(); }});
+
+/* Raycast click vào ✉️ trong canvas */
+const raycaster=new THREE.Raycaster(); const pointer=new THREE.Vector2();
+renderer.domElement.addEventListener('pointerdown', e=>{
+  const rect=renderer.domElement.getBoundingClientRect();
+  pointer.x=((e.clientX-rect.left)/rect.width)*2-1;
+  pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;
+  raycaster.setFromCamera(pointer,camera);
+  const hits=raycaster.intersectObjects([mailSprite],true);
+  if(hits.length){ suppressCloseOnce=true; toggleLetter(); }
+});
+
+/* Click nền: tôn trọng cờ chặn */
+window.addEventListener('click', e=>{
+  if(!DOM.letterEl.classList.contains('show')) return;
+  if(suppressCloseOnce){ suppressCloseOnce=false; return; }
+  const clickedFab=e.target.closest?.('.fab');
+  if(!clickedFab && !DOM.letterEl.contains(e.target)) toggleLetter(false);
+});
+
+/* Nút Play = nhạc + zoom GẦN + lắc nhẹ + bật hiệu ứng bay */
+let flyEnabled=false;
+DOM.btnPlay.onclick = async ()=>{
+  try{ await DOM.bgm.play(); }catch{}
+  flyEnabled = true;
+  startCamZoom(26, 1.0);
+  enableCamFX();
+};
+
+/* Các thao tác phụ */
+DOM.giftFab.addEventListener('click', ()=>flyEnabled=!flyEnabled);
+window.addEventListener('keydown', e=>{ if(e.key==='ArrowUp') flyEnabled=!flyEnabled; });
+window.addEventListener('dblclick', ()=>{ startMusic(); enableCamFX(); startCamZoom(26, 1.0); });
+let lastTap=0; window.addEventListener('touchend', ()=>{
+  const now=Date.now();
+  if(now-lastTap<350){ startMusic(); enableCamFX(); startCamZoom(26, 1.0); }
+  lastTap=now;
+});
+
+/* -------------------- LOOP -------------------- */
+let elapsedTime=0;
+function tick(){
+  requestAnimationFrame(tick); elapsedTime+=0.016;
+
+  ringGroup.rotation.y += RING_ROTATION_SPEED; world.rotation.y += WORLD_ROTATION_SPEED;
+
+  const beat = 1 + Math.sin(elapsedTime*HEART_BEAT_SPEED)*0.02 + Math.sin(elapsedTime*HEART_BEAT_SPEED*2)*0.01;
+  heart.scale.setScalar(0.7*beat); glow.scale.setScalar(0.7*1.08*beat);
+  heart.position.y = heart.userData.baseY + Math.sin(elapsedTime*HEART_FLOAT_SPEED)*HEART_FLOAT_AMP;
+  glow.position.y = heart.position.y;
+
+  const topOffset = heart.userData.halfHeight * heart.scale.x;
+  mailSprite.position.y = heart.position.y + topOffset + 1.2;
+
+  if (camZoom.active){
+    camZoom.t += 0.016;
+    const k = easeInOutCubic(Math.min(1, camZoom.t / camZoom.d));
+    const r = THREE.MathUtils.lerp(camZoom.start, camZoom.end, k);
+    const newPos = controls.target.clone().add( camZoom.dir.clone().multiplyScalar(r) );
+    camera.position.copy(newPos);
+    if (camZoom.t >= camZoom.d) camZoom.active = false;
+  }
+
+  const distance=camera.position.clone().sub(controls.target).length();
+  const scale=THREE.MathUtils.clamp((distance-16)/44, .6, 1.25);
+  for(const m of photoMats) m.size = BASE_SIZES.photo*scale;
+  if(starMat)   starMat.size   = BASE_SIZES.star   * Math.min(1.1, scale);
+  if(dustMat)   dustMat.size   = DUST_SIZE * scale;
+  if(planetMat) planetMat.size = BASE_SIZES.planet * scale;
+  bloomPass.strength = THREE.MathUtils.lerp(0.22, BLOOM_S*1.2, THREE.MathUtils.clamp((distance-18)/70, 0, 1));
+
+  if(camFX.active){
+    camFX.t+=0.016; const kk=Math.sin(Math.min(camFX.t/camFX.duration,1)*Math.PI);
+    camera.position.x += Math.sin(elapsedTime*10)*.1*kk;
+    camera.position.y += Math.sin(elapsedTime*12)*.08*kk;
+    if(camFX.t>=camFX.duration) camFX.active=false;
+  }
+
+  if(flyEnabled){
+    for(const p of photoGroups){
+      const base=p.userData.basePositions, pos=p.geometry.attributes.position.array, phase=p.userData.phase;
+      const amp=.42, sp=1.4;
+      for(let i=0;i<pos.length;i+=3){
+        const bx=base[i], by=base[i+1], bz=base[i+2];
+        pos[i+1] = by + amp*Math.sin(sp*elapsedTime + phase + bx*.03) + .22*Math.sin(1.15*elapsedTime + bz*.028);
+      }
+      p.geometry.attributes.position.needsUpdate=true;
+    }
+  }else{
+    for(const p of photoGroups){
+      const base=p.userData.basePositions, pos=p.geometry.attributes.position.array;
+      for(let i=0;i<pos.length;i+=3){ pos[i+1] += (base[i+1]-pos[i+1])*.15; }
+      p.geometry.attributes.position.needsUpdate=true;
+    }
+  }
+
+  controls.update(); setLetterPosition(); composer.render();
+}
+tick();
+
+/* Resize */
+window.addEventListener('resize', ()=>{
+  camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight); composer.setSize(innerWidth,innerHeight);
+  fxaaPass.material.uniforms.resolution.value.set(1/(innerWidth*DPR), 1/(innerHeight*DPR));
+});
+
+/* CSS heart overlay */
+setInterval(()=>{
+  const h=document.createElement('div'); h.className='heart';
+  const s=10+Math.random()*22; h.style.width=h.style.height=s+'px';
+  h.style.left=(Math.random()*100)+'%'; h.style.bottom='-20px';
+  h.style.animationDuration=(4+Math.random()*4)+'s';
+  DOM.heartLayer.appendChild(h); setTimeout(()=>h.remove(),8000);
+}, 650);
+</script>
+</body>
+</html>
